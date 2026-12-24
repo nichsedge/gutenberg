@@ -9,6 +9,8 @@ A comprehensive computational literary and corpus analysis platform inspired by 
 
 Explore classic literature, philosophy, drama, and essays—from Jane Austen, Mary Shelley, and Lewis Carroll to Herman Melville, Friedrich Nietzsche, Franz Kafka, and Plato—or fetch any Project Gutenberg ID directly on the fly.
 
+![Gutenberg Ebook Analysis Engine Dashboard](docs/screenshot.png)
+
 ---
 
 ## 🌟 Key Features

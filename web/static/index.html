@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gutenberg Ebook Analysis Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div id="global-loading-bar"></div>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="brand-header">
+                <div class="brand-logo">G</div>
+                <div style="min-width:0; flex:1;">
+                    <div class="brand-title">Gutenberg</div>
+                    <div class="brand-subtitle">Analysis Engine</div>
+                </div>
+                <button id="sidebar-close" class="hamburger-close" aria-label="Close sidebar">✕</button>
+            </div>
+
+            <nav class="nav-section">
+                <div class="nav-label">Corpus Analytics</div>
+                <a class="nav-item active" data-tab="tab-basic-stats">
+                    <span class="nav-icon">📊</span><span>Basic Statistics</span><span class="nav-shortcut">1</span>
+                </a>
+                <a class="nav-item" data-tab="tab-frequency">
+                    <span class="nav-icon">🔤</span><span>Word Frequency</span><span class="nav-shortcut">2</span>
+                </a>
+                <a class="nav-item" data-tab="tab-wordcloud">
+                    <span class="nav-icon">☁️</span><span>Word Clouds</span><span class="nav-shortcut">3</span>
+                </a>
+                <a class="nav-item" data-tab="tab-charts">
+                    <span class="nav-icon">📈</span><span>Charts &amp; Dist.</span><span class="nav-shortcut">4</span>
+                </a>
+
+                <div class="nav-label">Syntax &amp; Patterns</div>
+                <a class="nav-item" data-tab="tab-ngrams">
+                    <span class="nav-icon">🧩</span><span>N-Grams Explorer</span><span class="nav-shortcut">5</span>
+                </a>
+                <a class="nav-item" data-tab="tab-pos-patterns">
+                    <span class="nav-icon">🏷️</span><span>PoS Patterns</span>
+                </a>
+                <a class="nav-item" data-tab="tab-pos-query">
+                    <span class="nav-icon">🔍</span><span>PoS Query Engine</span>
+                </a>
+
+                <div class="nav-label">Structure &amp; Repetitions</div>
+                <a class="nav-item" data-tab="tab-repeated-verses">
+                    <span class="nav-icon">🔁</span><span>Repeated Verses</span>
+                </a>
+                <a class="nav-item" data-tab="tab-repeated-phrases">
+                    <span class="nav-icon">✂️</span><span>Repeated Phrases</span>
+                </a>
+                <a class="nav-item" data-tab="tab-pause-marks">
+                    <span class="nav-icon">⏸️</span><span>Pause Marks</span>
+                </a>
+
+                <div class="nav-label">Semantics &amp; Ontology</div>
+                <a class="nav-item" data-tab="tab-ontology">
+                    <span class="nav-icon">🕸️</span><span>Ontology &amp; Graphs</span>
+                </a>
+                <a class="nav-item" data-tab="tab-word-info">
+                    <span class="nav-icon">📖</span><span>Word Information</span>
+                </a>
+                <a class="nav-item" data-tab="tab-collocation">
+                    <span class="nav-icon">🔗</span><span>Collocation</span>
+                </a>
+                <a class="nav-item" data-tab="tab-concordance">
+                    <span class="nav-icon">📑</span><span>Concordance (KWIC)</span>
+                </a>
+                <a class="nav-item" data-tab="tab-similarity">
+                    <span class="nav-icon">🧬</span><span>Word Similarity</span>
+                </a>
+
+                <div class="nav-label">Comparative &amp; Export</div>
+                <a class="nav-item" data-tab="tab-sentiment">
+                    <span class="nav-icon">🎭</span><span>Sentiment Analysis</span>
+                </a>
+                <a class="nav-item" data-tab="tab-compare">
+                    <span class="nav-icon">⚖️</span><span>Compare Books</span>
+                </a>
+                <a class="nav-item" data-tab="tab-search">
+                    <span class="nav-icon">🔎</span><span>Full-Text Search</span>
+                </a>
+                <a class="nav-item" data-tab="tab-dataset">
+                    <span class="nav-icon">💾</span><span>Dataset Export</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div style="font-size:0.72rem; color:var(--text-muted); text-align:center;">
+                    Press <kbd style="background:var(--bg-card);border:1px solid var(--border-color);padding:1px 4px;border-radius:3px;">Ctrl+K</kbd> to jump
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Wrapper -->
+        <div class="main-wrapper">
+            <header class="topbar">
+                <button id="sidebar-open" class="hamburger-btn" aria-label="Open sidebar">
+                    <span></span><span></span><span></span>
+                </button>
+
+                <span class="topbar-label">Active Book</span>
+                <div class="book-select-container">
+                    <select id="book-selector" class="custom-select" style="max-width:420px; width:100%;">
+                        <option value="1998">Loading catalog...</option>
+                    </select>
+                </div>
+
+                <div class="topbar-actions">
+                    <button id="btn-load-custom-id" class="btn btn-sm btn-primary">
+                        <span>📥</span> Load Gutenberg ID
+                    </button>
+                    <button id="btn-bookmarks" class="btn btn-sm" title="Bookmarks (Ctrl+B)">
+                        <span>🔖</span> <span id="bookmark-count-badge">0</span>
+                    </button>
+                    <button id="btn-theme-toggle" class="btn btn-sm" title="Toggle theme">☀️</button>
+                </div>
+            </header>
+
+            <main class="page-container">
+                <!-- 1. Basic Statistics -->
+                <section id="tab-basic-stats" class="tab-content active">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">📊 Basic Corpus Statistics</h1>
+                            <p class="section-desc">Vocabulary richness, readability indices, word length distribution, and chapter progression.</p>
+                        </div>
+                    </div>
+                    <div id="stats-container"></div>
+                </section>
+
+                <!-- 2. Word Frequency -->
+                <section id="tab-frequency" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🔤 Word Frequency &amp; TF-IDF</h1>
+                            <p class="section-desc">Explore token counts, parts of speech, relative frequencies, and TF-IDF weights.</p>
+                        </div>
+                        <span id="freq-total-count" style="font-size:0.85rem; color:var(--text-muted);"></span>
+                    </div>
+                    <div class="filter-bar">
+                        <input id="freq-search-input" type="text" class="form-input" placeholder="Filter words...">
+                        <select id="freq-pos-filter" class="custom-select">
+                            <option value="">All PoS</option>
+                            <option value="NOUN">Noun</option>
+                            <option value="VERB">Verb</option>
+                            <option value="ADJ">Adjective</option>
+                            <option value="ADV">Adverb</option>
+                            <option value="PRON">Pronoun</option>
+                        </select>
+                        <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.85rem; color:var(--text-secondary); cursor:pointer;">
+                            <input id="freq-stopwords-toggle" type="checkbox"> Include stopwords
+                        </label>
+                    </div>
+                    <div class="card">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th><th>Word</th><th>POS</th><th>Count</th><th>Rel. Freq (/10k)</th><th>TF-IDF</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="freq-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. Word Clouds -->
+                <section id="tab-wordcloud" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">☁️ Thematic Word Cloud</h1>
+                            <p class="section-desc">High-density visual representation of the book's most prominent lexicon.</p>
+                        </div>
+                    </div>
+                    <div class="card" id="wordcloud-display" style="text-align:center;"></div>
+                </section>
+
+                <!-- 4. Charts & Distributions -->
+                <section id="tab-charts" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">📈 Charts &amp; Distributions</h1>
+                            <p class="section-desc">Interactive visualizations of term frequency, PoS tags, and rhetorical cadence.</p>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
+                        <div class="card"><div class="card-header"><div class="card-title">Top Words</div></div><canvas id="chart-top-words"></canvas></div>
+                        <div class="card"><div class="card-header"><div class="card-title">Part-of-Speech Distribution</div></div><canvas id="chart-pos-dist"></canvas></div>
+                    </div>
+                    <div class="card"><div class="card-header"><div class="card-title">Rhetorical Punctuation Profile</div></div><canvas id="chart-rhetoric"></canvas></div>
+                </section>
+
+                <!-- 5. N-Grams -->
+                <section id="tab-ngrams" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🧩 N-Grams Explorer</h1>
+                            <p class="section-desc">Discover recurring 2-word to 5-word phrases across chapters.</p>
+                        </div>
+                    </div>
+                    <div class="filter-bar">
+                        <select id="ngram-n-select" class="custom-select">
+                            <option value="2">Bigrams (2)</option>
+                            <option value="3">Trigrams (3)</option>
+                            <option value="4">4-grams</option>
+                            <option value="5">5-grams</option>
+                        </select>
+                        <input id="ngram-min-count" type="number" class="form-input" value="2" min="1" style="width:90px;">
+                        <input id="ngram-search" type="text" class="form-input" placeholder="Contains term...">
+                        <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.85rem; color:var(--text-secondary);">
+                            <input id="ngram-stop-toggle" type="checkbox"> Include stopwords
+                        </label>
+                    </div>
+                    <div id="ngrams-results"></div>
+                </section>
+
+                <!-- 6. PoS Patterns -->
+                <section id="tab-pos-patterns" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🏷️ Part-of-Speech Patterns</h1>
+                            <p class="section-desc">Most frequent syntactic tag sequences in the text.</p>
+                        </div>
+                    </div>
+                    <div class="filter-bar">
+                        <select id="pos-pattern-length" class="custom-select">
+                            <option value="2">Length 2</option>
+                            <option value="3" selected>Length 3</option>
+                            <option value="4">Length 4</option>
+                        </select>
+                    </div>
+                    <div id="pos-patterns-results"></div>
+                </section>
+
+                <!-- 7. PoS Query -->
+                <section id="tab-pos-query" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🔍 PoS Query Engine</h1>
+                            <p class="section-desc">Search passages matching exact grammatical formulas (e.g. ADJ NOUN VERB).</p>
+                        </div>
+                    </div>
+                    <div class="filter-bar">
+                        <input id="pos-query-input" type="text" class="form-input" placeholder="e.g. ADJ NOUN" style="flex:1;">
+                        <button id="btn-pos-query" class="btn btn-primary">Search Pattern</button>
+                    </div>
+                    <div id="pos-query-results"></div>
+                </section>
+
+                <!-- 8. Repeated Verses -->
+                <section id="tab-repeated-verses" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🔁 Repeated Verses &amp; Passages</h1>
+                            <p class="section-desc">Exact duplicates and near-duplicate refrains detected via Jaccard similarity.</p>
+                        </div>
+                    </div>
+                    <div id="exact-repeats-container"></div>
+                    <div id="near-repeats-container"></div>
+                </section>
+
+                <!-- 9. Repeated Phrases -->
+                <section id="tab-repeated-phrases" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">✂️ Repeated Phrases</h1>
+                            <p class="section-desc">Recurring multi-word idioms and stylistic formulas.</p>
+                        </div>
+                    </div>
+                    <div id="repeated-phrases-results"></div>
+                </section>
+
+                <!-- 10. Pause Marks -->
+                <section id="tab-pause-marks" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">⏸️ Pause Marks &amp; Rhetorical Cadence</h1>
+                            <p class="section-desc">Punctuation density and syntactic rhythm metrics.</p>
+                        </div>
+                    </div>
+                    <div id="pause-marks-container"></div>
+                </section>
+
+                <!-- 11. Ontology -->
+                <section id="tab-ontology" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🕸️ Conceptual &amp; Thematic Ontology</h1>
+                            <p class="section-desc">Interactive knowledge graph of key literary and philosophical concepts.</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div id="network-graph-container"></div>
+                    </div>
+                    <div id="ontology-concept-cards"></div>
+                </section>
+
+                <!-- 12. Word Info -->
+                <section id="tab-word-info" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">📖 Word Information / Lexicon Profile</h1>
+                            <p class="section-desc">Inspect lemma, syllables, rank, PoS breakdown, collocates, and context.</p>
+                        </div>
+                    </div>
+                    <div class="filter-bar">
+                        <input id="word-info-input" type="text" class="form-input" placeholder="Enter a word..." style="flex:1;">
+                        <button id="btn-word-info-search" class="btn btn-primary">Inspect Word</button>
+                    </div>
+                    <div id="word-info-profile-container"></div>
+                </section>
+
+                <!-- 13. Collocation -->
+                <section id="tab-collocation" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🔗 Collocations</h1>
+                            <p class="section-desc">Statistical word pairings scored by PMI, NPMI, and T-Score.</p>
+                        </div>
+                    </div>
+                    <div class="filter-bar">
+                        <input id="colloc-target-word" type="text" class="form-input" placeholder="Target word (optional)">
+                        <select id="colloc-window-select" class="custom-select">
+                            <option value="2">Window ±2</option>
+                            <option value="5" selected>Window ±5</option>
+                            <option value="10">Window ±10</option>
+                        </select>
+                        <input id="colloc-min-count" type="number" class="form-input" value="3" min="1" style="width:90px;">
+                    </div>
+                    <div class="card">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>Pair</th><th>Count</th><th>PMI</th><th>T-Score</th></tr>
+                                </thead>
+                                <tbody id="collocation-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 14. Concordance -->
+                <section id="tab-concordance" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">📑 Concordance (KWIC)</h1>
+                            <p class="section-desc">Key Word in Context aligner with phrase and regex support.</p>
+                        </div>
+                        <span id="kwic-match-count" style="font-size:0.85rem; color:var(--text-muted);"></span>
+                    </div>
+                    <div class="filter-bar">
+                        <input id="kwic-search-input" type="text" class="form-input" placeholder="Keyword or regex:pattern" style="flex:1;">
+                        <select id="kwic-context-words" class="custom-select">
+                            <option value="5">±5 words</option>
+                            <option value="8" selected>±8 words</option>
+                            <option value="12">±12 words</option>
+                        </select>
+                        <select id="kwic-sort-select" class="custom-select">
+                            <option value="position">Order of appearance</option>
+                            <option value="right">Sort by right context</option>
+                            <option value="left">Sort by left context</option>
+                        </select>
+                        <button id="btn-concordance-search" class="btn btn-primary">Search</button>
+                    </div>
+                    <div class="card" id="kwic-results-container"></div>
+                </section>
+
+                <!-- 15. Word Similarity -->
+                <section id="tab-similarity" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🧬 Word Similarity</h1>
+                            <p class="section-desc">Semantic similarity using sparse PPMI co-occurrence vectors.</p>
+                        </div>
+                    </div>
+                    <div class="filter-bar">
+                        <input id="sim-word1-input" type="text" class="form-input" placeholder="Target word" style="flex:1;">
+                        <input id="sim-word2-input" type="text" class="form-input" placeholder="Compare word (optional)" style="flex:1;">
+                        <button id="btn-sim-search" class="btn btn-primary">Compute Similarity</button>
+                    </div>
+                    <div id="sim-results-container"></div>
+                </section>
+
+                <!-- 16. Sentiment Analysis -->
+                <section id="tab-sentiment" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🎭 Sentiment Analysis</h1>
+                            <p class="section-desc">Chapter-by-chapter emotional arcs and polarity trajectories.</p>
+                        </div>
+                    </div>
+                    <div id="sentiment-container"></div>
+                </section>
+
+                <!-- 17. Compare Books -->
+                <section id="tab-compare" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">⚖️ Compare Books</h1>
+                            <p class="section-desc">Side-by-side vocabulary overlap, readability, and stylistic comparison.</p>
+                        </div>
+                    </div>
+                    <div class="filter-bar">
+                        <select id="compare-book-a" class="custom-select" style="flex:1;"></select>
+                        <span>vs</span>
+                        <select id="compare-book-b" class="custom-select" style="flex:1;"></select>
+                        <button id="btn-compare" class="btn btn-primary">Compare</button>
+                    </div>
+                    <div id="compare-results-container"></div>
+                </section>
+
+                <!-- 18. Full-Text Search -->
+                <section id="tab-search" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">🔎 Full-Text Search</h1>
+                            <p class="section-desc">Instant search for words, phrases, or regular expressions across all passages.</p>
+                        </div>
+                        <span id="search-match-count" style="font-size:0.85rem; color:var(--text-muted);"></span>
+                    </div>
+                    <div class="filter-bar">
+                        <input id="search-phrase-input" type="text" class="form-input" placeholder="Search phrase or regex..." style="flex:1;">
+                        <button id="btn-search" class="btn btn-primary">Search</button>
+                    </div>
+                    <div id="search-results-container"></div>
+                </section>
+
+                <!-- 19. Dataset Export -->
+                <section id="tab-dataset" class="tab-content">
+                    <div class="section-header">
+                        <div>
+                            <h1 class="section-title">💾 Dataset Export &amp; API</h1>
+                            <p class="section-desc">Export structured corpus analytics to CSV or JSON, or query the REST API directly.</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">Direct Downloads</div></div>
+                        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                            <button class="btn btn-primary" onclick="window.open(`/api/export?book_id=${currentBookId}&format_type=csv`, '_blank')">⬇️ Export CSV</button>
+                            <button class="btn" onclick="window.open(`/api/export?book_id=${currentBookId}&format_type=json`, '_blank')">⬇️ Export JSON</button>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Bookmarks Panel -->
+    <aside id="bookmarks-panel" class="bookmarks-panel">
+        <div class="bookmarks-header">
+            <span>🔖 Bookmarks</span>
+            <button id="bookmarks-close" class="btn btn-sm" style="padding:2px 8px;">✕</button>
+        </div>
+        <div id="bookmarks-list"></div>
+    </aside>
+
+    <!-- Command Palette -->
+    <div id="cmd-palette-backdrop" class="cmd-palette-backdrop">
+        <div class="cmd-palette">
+            <input id="cmd-palette-input" type="text" placeholder="Jump to any analysis tab...">
+            <div id="cmd-palette-results"></div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
